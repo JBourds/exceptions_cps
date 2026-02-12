@@ -7,14 +7,7 @@ import sys
 from dataclasses import dataclass
 
 
-@dataclass
-class IndexError:
-    index: int
-    size: int
-    items: list
-
-
-def default_handler(e, *_):
+def default_handler(e):
     print(f"Uncaught: {e}", file=sys.stderr)
     sys.exit(1)
 
@@ -23,14 +16,31 @@ def raise_cps(e, handler):
 
 
 def try_cps(body, exc_type, handler, cont, parent):
+    """
+    Install a local handler which can catch one exception type. If an exception
+    doesn't match, use the parent handler.
+    """
     def local_handler(e):
         if isinstance(e, exc_type):
             return handler(e, cont, parent)
         return parent(e)
     return body(cont, local_handler)
 
+@dataclass
+class IndexError:
+    index: int
+    size: int
+    items: list
 
-def safe_get(lst, i):
+
+def safe_get(lst: list, i: int):
+    """
+    Bounds-checked retrieval of list item.
+
+    @param lst: List of items.
+    @param i: Index.
+    """
+    # return a thunk which only needs to be called with continuation and hanler
     def computation(cont, handler):
         if i < 0 or i >= len(lst):
             return raise_cps(IndexError(i, len(lst), lst), handler)
